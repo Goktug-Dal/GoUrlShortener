@@ -3,17 +3,22 @@ package main
 import (
 	"net/http"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
 func (app *application) routes() http.Handler {
 	g := gin.Default()
 
-	v1 := g.Group("/api/v1")
+	g.Use(cors.Default())
+
+	api := g.Group("/api")
 	{
-		v1.POST("/create", app.createShort)
-		v1.GET("/:code", app.redirectShort)
+		api.POST("/create", app.createShort)
+
 	}
+
+	g.GET("/:code", app.redirectShort) // root level without /v1
 
 	//v1.Use() // delete later
 

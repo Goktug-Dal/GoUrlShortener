@@ -30,7 +30,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fSrc, err := (&file.File{}).Open("cmd/migrate/migrations")
+	fSrc, err := (&file.File{}).Open("file://cmd/migrate/migrations")
 	if err != nil {
 		log.Fatal(err)
 	}

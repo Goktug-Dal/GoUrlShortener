@@ -1,0 +1,8 @@
+CREATE TABLE links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    short_link TEXT NOT NULL UNIQUE,
+    original_link TEXT NOT NULL,
+    click_count INTEGER NOT NULL DEFAULT 0 CHECK (click_count >= 0),
+    expires_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
