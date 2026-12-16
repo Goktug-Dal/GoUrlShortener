@@ -10,11 +10,20 @@ import (
 func (app *application) routes() http.Handler {
 	g := gin.Default()
 
-	g.Use(cors.Default())
+	config := cors.DefaultConfig()
+	config.AllowOrigins = []string{"http://localhost:5173"}
+	config.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
+	g.Use(cors.New(config))
 
 	api := g.Group("/api")
 	{
-		api.POST("/create", app.createShort)
+		api.POST("/auth/register", app.registerUser)
+		api.POST("/auth/login", app.loginUser)
+
+		api.POST("/create", app.OptionalAuth(), app.RateLimitMiddleware(), app.createShort)
+		api.GET("/links", app.RequireAuth(), app.getUserLinks)
+
+		api.DELETE("/links/:id", app.RequireAuth(), app.deleteUserLink)
 
 	}
 

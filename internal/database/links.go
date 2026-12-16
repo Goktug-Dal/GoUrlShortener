@@ -12,6 +12,7 @@ type LinkModel struct {
 
 type Link struct {
 	Id           int        `json:"id"`
+	UserId       *int       `json:"user_id,omitempty"`
 	ShortLink    string     `json:"short_link"`
 	OriginalLink string     `json:"original_link" binding:"required"`
 	ClickCount   int        `json:"click_count" binding:"gte=0"`
@@ -23,9 +24,9 @@ func (m *LinkModel) Insert(link *Link) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	query := `Insert into links (shortlink, originallink, clickcount, expiresat, createdat) VALUES (?,?,?,?,?)`
+	query := `Insert into links (user_id, shortlink, originallink, clickcount, expiresat, createdat) VALUES (?, ?,?,?,?,?)`
 
-	res, err := m.DB.ExecContext(ctx, query, link.ShortLink, link.OriginalLink, link.ClickCount, link.ExpiresAt, link.CreatedAt)
+	res, err := m.DB.ExecContext(ctx, query, link.UserId, link.ShortLink, link.OriginalLink, link.ClickCount, link.ExpiresAt, link.CreatedAt)
 	if err != nil {
 		return err
 	}
@@ -61,6 +62,78 @@ func (m *LinkModel) IncrementCount(ctx context.Context, id int) error {
 
 	query := `UPDATE links SET clickcount = clickcount + 1 WHERE id = ?`
 	_, err := m.DB.ExecContext(ctx, query, id)
+	return err
+}
+
+func (m *LinkModel) GetByUserID(userID int) ([]Link, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `
+		SELECT id, user_id, shortlink, originallink, clickcount, expiresat, createdat
+		FROM links
+		WHERE user_id = ? AND (expiresat IS NULL OR expiresat > ?)
+		ORDER BY createdat DESC
+		LIMIT 15`
+	rows, err := m.DB.QueryContext(ctx, query, userID, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var links []Link
+	for rows.Next() {
+		var l Link
+		if err := rows.Scan(
+			&l.Id,
+			&l.UserId,
+			&l.ShortLink,
+			&l.OriginalLink,
+			&l.ClickCount,
+			&l.ExpiresAt,
+			&l.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		links = append(links, l)
+	}
+
+	return links, rows.Err()
+}
+
+func (m *LinkModel) DeleteLinkFromUser(linkId, userID int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `DELETE FROM Links where id = ? AND user_id = ?`
+	res, err := m.DB.ExecContext(ctx, query, linkId, userID)
+	if err != nil {
+		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (m *LinkModel) PruneUserLinks(userID int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `
+		DELETE FROM links
+		WHERE user_id = ?
+		  AND (
+			expiresat <= ?
+			OR id NOT IN (
+				SELECT id FROM links WHERE user_id = ? ORDER BY createdat DESC LIMIT 15
+			)
+		  )`
+	_, err := m.DB.ExecContext(ctx, query, userID, time.Now().UTC(), userID)
 	return err
 }
 

@@ -7,6 +7,7 @@ import (
 	"log"
 	"math/rand"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -30,11 +31,28 @@ func (app *application) createShort(c *gin.Context) {
 	link.CreatedAt = now
 	link.ExpiresAt = &expires
 
+	if rawId, exists := c.Get("user_id"); exists {
+		uid := rawId.(int)
+		link.UserId = &uid
+		expires := now.Add(15 * 24 * time.Hour)
+		link.ExpiresAt = &expires
+	} else {
+		expires := now.Add(48 * time.Hour)
+		link.ExpiresAt = &expires
+	}
+
 	if err := app.models.Links.Insert(&link); err != nil {
 		log.Println("insert error:", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to insert link"})
 		return
 	}
+
+	if link.UserId != nil {
+		if err := app.models.Links.PruneUserLinks(*link.UserId); err != nil {
+			log.Println("prune error", err)
+		}
+	}
+
 	c.JSON(http.StatusCreated, link)
 }
 
@@ -62,6 +80,41 @@ func (app *application) redirectShort(c *gin.Context) {
 	}
 
 	c.Redirect(http.StatusFound, link.OriginalLink)
+}
+
+func (app *application) getUserLinks(c *gin.Context) {
+	userID := c.GetInt("user_id")
+
+	links, err := app.models.Links.GetByUserID(userID)
+	if err != nil {
+		log.Println("get user links error: ", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch links"})
+		return
+	}
+	if links == nil {
+		links = []database.Link{}
+	}
+	c.JSON(http.StatusOK, links)
+}
+
+func (app *application) deleteUserLink(c *gin.Context) {
+	linkID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid link id"})
+		return
+	}
+
+	userID := c.GetInt("user_id")
+	if err := app.models.Links.DeleteLinkFromUser(linkID, userID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "link not found"})
+			return
+		}
+		log.Println("delete link error:", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete link"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "link deleted"})
 }
 
 func makeCode() string {

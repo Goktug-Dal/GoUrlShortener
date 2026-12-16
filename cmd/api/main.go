@@ -5,6 +5,7 @@ import (
 	"GoUrlShortener/internal/database"
 	"database/sql"
 	"log"
+	"os"
 
 	_ "modernc.org/sqlite"
 )
@@ -15,24 +16,38 @@ type application struct {
 }
 
 func main() {
-	db, err := sql.Open("sqlite", "./data.db")
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "./data.db"
+	}
+	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
 
 	schema := `
+	CREATE TABLE IF NOT EXISTS users (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		username TEXT UNIQUE NOT NULL,
+		email TEXT UNIQUE NOT NULL,
+		password_hash TEXT NOT NULL,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+
 	CREATE TABLE IF NOT EXISTS links (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id INTEGER,
 		shortlink TEXT NOT NULL UNIQUE,
 		originallink TEXT NOT NULL,
 		clickcount INTEGER NOT NULL DEFAULT 0,
 		expiresat DATETIME,
-		createdat DATETIME NOT NULL
+		createdat DATETIME NOT NULL,
+		FOREIGN KEY (user_id) REFERENCES users(id)
 	);`
 
 	if _, err := db.Exec(schema); err != nil {
-		log.Fatal(err)
+		log.Fatal("failed to create tables:", err)
 	}
 
 	models := database.NewModels(db)
