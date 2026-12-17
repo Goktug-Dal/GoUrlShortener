@@ -1,182 +1,73 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus, AlertCircle } from 'lucide-react';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../AuthContext";
 
-export default function Register({ onAuth }) {
+export default function Register() {
+  const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    username: '',
-    email: '',
-    confirmEmail: '',
-    password: '',
-    confirmPassword: '',
-  });
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [form, setForm] = useState({ username: "", email: "", email2: "", password: "", password2: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const validate = () => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (form.username.trim().length < 3) {
-      return 'Username must be at least 3 characters.';
-    }
-    if (!emailRegex.test(form.email.trim())) {
-      return 'Please enter a valid email address.';
-    }
-    if (form.email.trim().toLowerCase() !== form.confirmEmail.trim().toLowerCase()) {
-      return 'Emails do not match.';
-    }
-    if (form.password.length < 6) {
-      return 'Password must be at least 6 characters.';
-    }
-    if (form.password !== form.confirmPassword) {
-      return 'Passwords do not match.';
-    }
-    return null;
+    if (form.username.trim().length < 3) return "Username must be at least 3 characters.";
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return "Please enter a valid email address.";
+    if (form.email.trim().toLowerCase() !== form.email2.trim().toLowerCase()) return "Email addresses don't match.";
+    if (form.password.length < 6) return "Password must be at least 6 characters.";
+    if (form.password !== form.password2) return "Passwords don't match.";
+    return "";
   };
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setError('');
-
-    const validationError = validate();
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-
-    setIsLoading(true);
+    const err = validate();
+    if (err) { setError(err); return; }
+    setError("");
+    setBusy(true);
     try {
-      const response = await fetch('http://localhost:8080/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: form.username.trim(),
-          email: form.email.trim().toLowerCase(),
-          password: form.password,
-        }),
+      await register({
+        username: form.username.trim(),
+        email: form.email.trim(),
+        password: form.password,
       });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Registration failed');
-      }
-
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      onAuth(data.user);
-      navigate('/');
-    } catch (err) {
-      setError(err.message);
+      navigate("/", { replace: true });
+    } catch (err2) {
+      setError(err2.message);
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="max-w-md mx-auto mt-8">
-      <div className="bg-white p-8 rounded-xl border border-gray-200 shadow-sm">
-        <div className="flex items-center gap-2 mb-2">
-          <UserPlus className="w-6 h-6 text-blue-600" />
-          <h1 className="text-2xl font-bold text-gray-900">Create Account</h1>
-        </div>
-        <p className="text-sm text-gray-500 mb-6">
-          Save your last 15 links and QR codes for 15 days.
-        </p>
+    <div className="auth-wrap">
+      <form className="card auth-card" onSubmit={submit}>
+        <h1>Create an account</h1>
+        <p className="auth-sub">Sign up and your links last 15 days.</p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
-            <input
-              type="text"
-              name="username"
-              required
-              value={form.username}
-              onChange={handleChange}
-              placeholder="johndoe"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
+        <label>Username
+          <input type="text" value={form.username} onChange={set("username")} autoComplete="username" />
+        </label>
+        <label>Email
+          <input type="email" value={form.email} onChange={set("email")} autoComplete="email" />
+        </label>
+        <label>Confirm email
+          <input type="email" value={form.email2} onChange={set("email2")} autoComplete="email" />
+        </label>
+        <label>Password (min 6 characters)
+          <input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" />
+        </label>
+        <label>Confirm password
+          <input type="password" value={form.password2} onChange={set("password2")} autoComplete="new-password" />
+        </label>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              name="email"
-              required
-              value={form.email}
-              onChange={handleChange}
-              placeholder="you@example.com"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Email</label>
-            <input
-              type="email"
-              name="confirmEmail"
-              required
-              value={form.confirmEmail}
-              onChange={handleChange}
-              placeholder="Re-enter your email"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <input
-              type="password"
-              name="password"
-              required
-              value={form.password}
-              onChange={handleChange}
-              placeholder="At least 6 characters"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              required
-              value={form.confirmPassword}
-              onChange={handleChange}
-              placeholder="Re-enter your password"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-          </div>
-
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium rounded-lg transition-colors"
-          >
-            {isLoading ? 'Creating account...' : 'Sign Up'}
-          </button>
-        </form>
-
-        <p className="text-sm text-gray-500 text-center mt-6">
-          Already have an account?{' '}
-          <Link to="/login" className="text-blue-600 font-medium hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
+        {error && <p className="form-error">{error}</p>}
+        <button className="btn btn-primary btn-block" disabled={busy}>
+          {busy ? "Creating account…" : "Sign up"}
+        </button>
+        <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>
+      </form>
     </div>
   );
 }

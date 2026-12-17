@@ -31,26 +31,33 @@ func main() {
 		log.Fatal("failed to connect to postgres:", err)
 	}
 
-	schema := `
-	CREATE TABLE IF NOT EXISTS users (
-		id SERIAL PRIMARY KEY,
-		username TEXT UNIQUE NOT NULL,
-		email TEXT UNIQUE NOT NULL,
-		password_hash TEXT NOT NULL,
-		created_at TIMESTAMPTZ DEFAULT NOW()
-	);
+	_, err = db.Exec(`
+		CREATE TABLE IF NOT EXISTS users (
+			id SERIAL PRIMARY KEY,
+			username TEXT UNIQUE NOT NULL,
+			email TEXT UNIQUE NOT NULL,
+			password_hash TEXT NOT NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);
 
-	CREATE TABLE IF NOT EXISTS links (
-		id SERIAL PRIMARY KEY,
-		user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-		shortlink TEXT NOT NULL UNIQUE,
-		originallink TEXT NOT NULL,
-		clickcount INTEGER NOT NULL DEFAULT 0,
-		expiresat TIMESTAMPTZ,
-		createdat TIMESTAMPTZ NOT NULL DEFAULT NOW()
-	);`
+		CREATE TABLE IF NOT EXISTS links (
+			id SERIAL PRIMARY KEY,
+			user_id INTEGER NULL REFERENCES users(id) ON DELETE CASCADE,
+			short_link TEXT NOT NULL UNIQUE,
+			original_link TEXT NOT NULL,
+			click_count INTEGER NOT NULL DEFAULT 0 CHECK (click_count >= 0),
+			expires_at TIMESTAMPTZ NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			client_ip TEXT NOT NULL DEFAULT ''
+		);
 
-	if _, err := db.Exec(schema); err != nil {
+		ALTER TABLE links ADD COLUMN IF NOT EXISTS client_ip TEXT NOT NULL DEFAULT '';
+		CREATE INDEX IF NOT EXISTS idx_links_user_id ON links (user_id);
+		CREATE INDEX IF NOT EXISTS idx_links_client_ip_expires_at
+			ON links (client_ip, expires_at)
+			WHERE user_id IS NULL;
+	`)
+	if err != nil {
 		log.Fatal("failed to create tables:", err)
 	}
 

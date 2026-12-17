@@ -57,18 +57,18 @@ func (app *application) RateLimitMiddleware() gin.HandlerFunc {
 
 		if rawID, exists := c.Get("user_id"); exists {
 			key = fmt.Sprintf("user:%d", rawID.(int))
-			r = rate.Every(2 * time.Minute)
-			burst = 15
+			r = rate.Every(30 * time.Second)
+			burst = 30
 		} else {
 			key = "ip:" + c.ClientIP()
-			r = rate.Every(10 * time.Minute)
-			burst = 3
+			r = rate.Every(1 * time.Minute)
+			burst = 20
 		}
 
 		if !getLimiter(key, r, burst).Allow() {
 			msg := "Rate limit reached. Sign up for a higher limit or try again later."
 			if _, exists := c.Get("user_id"); exists {
-				msg = "Rate limit reached. Please wait a couple of minutes before creating more links."
+				msg = "Rate limit reached. Please wait a moment before creating more links."
 			}
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": msg})
 			return

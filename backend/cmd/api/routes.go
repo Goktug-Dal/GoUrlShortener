@@ -26,6 +26,9 @@ func (app *application) routes() http.Handler {
 		api.DELETE("/links/:id", app.RequireAuth(), app.deleteUserLink)
 
 	}
+	g.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
 
 	g.GET("/:code", app.redirectShort) // root level without /v1
 

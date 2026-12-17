@@ -37,6 +37,18 @@ func (app *application) createShort(c *gin.Context) {
 		expires := now.Add(15 * 24 * time.Hour)
 		link.ExpiresAt = &expires
 	} else {
+		ip := c.ClientIP()
+		count, err := app.models.Links.CountGuestLinksByIP(ip)
+		if err != nil {
+			log.Println("count guest links error:", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check link limit"})
+			return
+		}
+		if count >= 15 {
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "You have reached the limit of 15 active links. Sign up for a free account to keep creating links."})
+			return
+		}
+		link.ClientIP = ip
 		expires := now.Add(48 * time.Hour)
 		link.ExpiresAt = &expires
 	}
