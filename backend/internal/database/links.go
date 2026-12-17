@@ -24,19 +24,13 @@ func (m *LinkModel) Insert(link *Link) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	query := `Insert into links (user_id, shortlink, originallink, clickcount, expiresat, createdat) VALUES (?, ?,?,?,?,?)`
+	query := `
+		INSERT INTO links (user_id, shortlink, originallink, clickcount, expiresat, createdat)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id`
 
-	res, err := m.DB.ExecContext(ctx, query, link.UserId, link.ShortLink, link.OriginalLink, link.ClickCount, link.ExpiresAt, link.CreatedAt)
-	if err != nil {
-		return err
-	}
-
-	id, err := res.LastInsertId()
-	if err != nil {
-		return err
-	}
-	link.Id = int(id)
-	return nil
+	return m.DB.QueryRowContext(ctx, query, link.UserId, link.ShortLink, link.OriginalLink,
+		link.ClickCount, link.ExpiresAt, link.CreatedAt).Scan(&link.Id)
 }
 
 func (m *LinkModel) GetByShortLink(ctx context.Context, code string) (*Link, error) {
@@ -60,9 +54,29 @@ func (m *LinkModel) IncrementCount(ctx context.Context, id int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	query := `UPDATE links SET clickcount = clickcount + 1 WHERE id = ?`
+	query := `UPDATE links SET clickcount = clickcount + 1 WHERE id = $1`
 	_, err := m.DB.ExecContext(ctx, query, id)
 	return err
+}
+
+func (m *LinkModel) DeleteLinkFromUser(linkID, userID int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `DELETE FROM links WHERE id = $1 AND user_id = $2`
+
+	res, err := m.DB.ExecContext(ctx, query, linkID, userID)
+	if err != nil {
+		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 func (m *LinkModel) GetByUserID(userID int) ([]Link, error) {
@@ -72,7 +86,7 @@ func (m *LinkModel) GetByUserID(userID int) ([]Link, error) {
 	query := `
 		SELECT id, user_id, shortlink, originallink, clickcount, expiresat, createdat
 		FROM links
-		WHERE user_id = ? AND (expiresat IS NULL OR expiresat > ?)
+		WHERE user_id = $1 AND (expiresat IS NULL OR expiresat > $2)
 		ORDER BY createdat DESC
 		LIMIT 15`
 	rows, err := m.DB.QueryContext(ctx, query, userID, time.Now().UTC())
@@ -101,7 +115,47 @@ func (m *LinkModel) GetByUserID(userID int) ([]Link, error) {
 	return links, rows.Err()
 }
 
-func (m *LinkModel) DeleteLinkFromUser(linkId, userID int) error {
+func (m *LinkModel) PruneUserLinks(userID int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `
+		DELETE FROM links
+		WHERE user_id = $1
+		  AND (
+			expiresat <= $2
+			OR id NOT IN (
+				SELECT id FROM links WHERE user_id = $1 ORDER BY createdat DESC LIMIT 15
+			)
+		  )`
+	_, err := m.DB.ExecContext(ctx, query, userID, time.Now().UTC())
+	return err
+}
+
+//Get exactly one row	QueryRowContext() always need .Scan(&blabla.Id)
+//Get multiple rows	QueryContext()
+//Insert, update, or delete without retrieving rows	ExecContext()
+
+/*func (m *LinkModel) Insert(link *Link) error { // SQLLITE VERSION
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `Insert into links (user_id, shortlink, originallink, clickcount, expiresat, createdat) VALUES (?, ?,?,?,?,?)`
+
+	res, err := m.DB.ExecContext(ctx, query, link.UserId, link.ShortLink, link.OriginalLink, link.ClickCount, link.ExpiresAt, link.CreatedAt)
+	if err != nil {
+		return err
+	}
+
+	id, err := res.LastInsertId()
+	if err != nil {
+		return err
+	}
+	link.Id = int(id)
+	return nil
+}*/
+
+/*func (m *LinkModel) DeleteLinkFromUser(linkId, userID int) error { // SQLLITE VERSION
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -118,25 +172,4 @@ func (m *LinkModel) DeleteLinkFromUser(linkId, userID int) error {
 		return sql.ErrNoRows
 	}
 	return nil
-}
-
-func (m *LinkModel) PruneUserLinks(userID int) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	query := `
-		DELETE FROM links
-		WHERE user_id = ?
-		  AND (
-			expiresat <= ?
-			OR id NOT IN (
-				SELECT id FROM links WHERE user_id = ? ORDER BY createdat DESC LIMIT 15
-			)
-		  )`
-	_, err := m.DB.ExecContext(ctx, query, userID, time.Now().UTC(), userID)
-	return err
-}
-
-//Get exactly one row	QueryRowContext() always need .Scan(&blabla.Id)
-//Get multiple rows	QueryContext()
-//Insert, update, or delete without retrieving rows	ExecContext()
+}*/

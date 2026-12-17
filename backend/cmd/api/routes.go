@@ -11,7 +11,7 @@ func (app *application) routes() http.Handler {
 	g := gin.Default()
 
 	config := cors.DefaultConfig()
-	config.AllowOrigins = []string{"http://localhost:5173"}
+	config.AllowOrigins = []string{"http://localhost:5173", "http://localhost:3000"}
 	config.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
 	g.Use(cors.New(config))
 

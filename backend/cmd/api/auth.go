@@ -112,7 +112,7 @@ func (app *application) registerUser(c *gin.Context) {
 
 	if err := app.models.Users.Insert(user); err != nil {
 		log.Println("register insert error:", err)
-		if strings.Contains(err.Error(), "UNIQUE") {
+		if strings.Contains(err.Error(), "23505") {
 			c.JSON(http.StatusConflict, gin.H{"error": "username or email already taken"})
 			return
 		}

@@ -7,7 +7,7 @@ import (
 	"log"
 	"os"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type application struct {
@@ -16,34 +16,38 @@ type application struct {
 }
 
 func main() {
-	dbPath := os.Getenv("DB_PATH")
-	if dbPath == "" {
-		dbPath = "./data.db"
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		dsn = "postgres://postgres:postgres@localhost:5432/shortener?sslmode=disable"
 	}
-	db, err := sql.Open("sqlite", dbPath)
+
+	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
 
+	if err := db.Ping(); err != nil {
+		log.Fatal("failed to connect to postgres:", err)
+	}
+
 	schema := `
 	CREATE TABLE IF NOT EXISTS users (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		id SERIAL PRIMARY KEY,
 		username TEXT UNIQUE NOT NULL,
 		email TEXT UNIQUE NOT NULL,
 		password_hash TEXT NOT NULL,
-		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		created_at TIMESTAMPTZ DEFAULT NOW()
 	);
 
 	CREATE TABLE IF NOT EXISTS links (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER,
+		id SERIAL PRIMARY KEY,
+		user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
 		shortlink TEXT NOT NULL UNIQUE,
 		originallink TEXT NOT NULL,
 		clickcount INTEGER NOT NULL DEFAULT 0,
-		expiresat DATETIME,
-		createdat DATETIME NOT NULL,
-		FOREIGN KEY (user_id) REFERENCES users(id)
+		expiresat TIMESTAMPTZ,
+		createdat TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);`
 
 	if _, err := db.Exec(schema); err != nil {
