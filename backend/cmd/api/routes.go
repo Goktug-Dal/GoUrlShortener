@@ -21,6 +21,7 @@ func (app *application) routes() http.Handler {
 		api.POST("/auth/login", app.loginUser)
 
 		api.POST("/create", app.OptionalAuth(), app.RateLimitMiddleware(), app.createShort)
+		api.GET("/stats", app.getLinkClicks)
 		api.GET("/links", app.RequireAuth(), app.getUserLinks)
 
 		api.DELETE("/links/:id", app.RequireAuth(), app.deleteUserLink)

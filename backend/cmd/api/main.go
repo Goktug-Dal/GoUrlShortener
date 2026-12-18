@@ -13,6 +13,7 @@ import (
 type application struct {
 	port   int
 	models database.Models
+	db     *sql.DB
 }
 
 func main() {
@@ -65,6 +66,7 @@ func main() {
 	app := &application{
 		port:   env.GetEnvInt("PORT", 8080),
 		models: models,
+		db:     db,
 	}
 
 	if err := app.serve(); err != nil {

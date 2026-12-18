@@ -13,7 +13,8 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <Link to="/" className="brand">
-        <span className="brand-mark">◆</span> SnapLink
+        <img src="/logo.jpeg" alt="ShortLink logo" className="brand-logo" />
+        ShortLink
       </Link>
       <nav className="nav-links">
         <NavLink to="/" end>Shorten</NavLink>
@@ -22,7 +23,7 @@ export default function Navbar() {
         {isLoggedIn ? (
           <>
             <NavLink to="/links">My links</NavLink>
-            <button className="btn btn-ghost btn-sm" onClick={onLogout}>Log out</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>Log out</button>
           </>
         ) : (
           <>

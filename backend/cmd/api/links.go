@@ -45,7 +45,9 @@ func (app *application) createShort(c *gin.Context) {
 			return
 		}
 		if count >= 15 {
-			c.JSON(http.StatusTooManyRequests, gin.H{"error": "You have reached the limit of 15 active links. Sign up for a free account to keep creating links."})
+			c.JSON(http.StatusTooManyRequests, gin.H{
+				"error": "You have reached the limit of 15 active links. Sign up for a free account to keep creating links, or wait 48 hours for the limit to reset.",
+			})
 			return
 		}
 		link.ClientIP = ip

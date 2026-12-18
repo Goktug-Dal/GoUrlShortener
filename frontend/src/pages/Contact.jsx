@@ -1,60 +1,80 @@
 import { useState } from "react";
-import { API_BASE } from "../api";
+
+const EMAIL = "goktugdal34@gmail.com";
+const GITHUB_URL = "https://github.com/Goktug-Dal";
+const LINKEDIN_URL = "https://www.linkedin.com/in/goktug-dal-48733832b/";
+const LEETCODE_URL = "https://leetcode.com/u/GoktugDal/";
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
-  const [status, setStatus] = useState(null); // "sent" | "error"
-  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    setStatus(null);
+  const copyEmail = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/contact`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) throw new Error();
-      setStatus("sent");
-      setForm({ name: "", email: "", subject: "", message: "" });
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
     } catch {
-      setStatus("error");
-    } finally {
-      setBusy(false);
+      window.location.href = `mailto:${EMAIL}`;
     }
   };
 
   return (
-    <form className="card contact-card" onSubmit={submit}>
-      <h1>Contact us</h1>
-      <p className="auth-sub">Questions or feedback? Drop us a message.</p>
+    <section className="card contact-card">
+      <h1 className="card-title">Contact</h1>
+      <p className="card-subtitle">
+        Found a bug, have feedback, or want to get in touch? Reach out directly below.
+      </p>
 
-      <label>Name
-        <input type="text" value={form.name} onChange={set("name")} required />
-      </label>
-      <label>Email
-        <input type="email" value={form.email} onChange={set("email")} required />
-      </label>
-      <label>Subject
-        <input type="text" value={form.subject} onChange={set("subject")} />
-      </label>
-      <label>Message
-        <textarea rows={5} value={form.message} onChange={set("message")} required />
-      </label>
-
-      {status === "sent" && <p className="form-success">Thanks! We'll get back to you soon.</p>}
-      {status === "error" && (
-        <p className="form-error">
-          Couldn't send your message — the backend doesn't have a <code>/api/contact</code> endpoint yet (snippet below).
+      <div className="about-list">
+        <p className="about-item">
+          <strong>Email:</strong>{" "}
+          <a href={`mailto:${EMAIL}`} className="hint-link">
+            {EMAIL}
+          </a>
         </p>
-      )}
-      <button className="btn btn-primary btn-block" disabled={busy}>
-        {busy ? "Sending…" : "Send message"}
-      </button>
-    </form>
+        <p className="about-item">
+          <strong>GitHub:</strong>{" "}
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hint-link"
+          >
+            github.com/Goktug-Dal
+          </a>
+        </p>
+        <p className="about-item">
+          <strong>LinkedIn:</strong>{" "}
+          <a
+            href={LINKEDIN_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hint-link"
+          >
+            Göktuğ Dal
+          </a>
+        </p>
+        <p className="about-item">
+          <strong>LeetCode:</strong>{" "}
+          <a
+            href={LEETCODE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hint-link"
+          >
+            leetcode.com/u/GoktugDal
+          </a>
+        </p>
+      </div>
+
+      <div className="result-actions" style={{ marginTop: 16 }}>
+        <a className="btn btn-primary btn-sm" href={`mailto:${EMAIL}`}>
+          Send email
+        </a>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={copyEmail}>
+          {copied ? "Email copied" : "Copy email"}
+        </button>
+      </div>
+    </section>
   );
 }

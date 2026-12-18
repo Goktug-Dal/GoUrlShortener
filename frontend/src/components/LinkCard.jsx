@@ -4,7 +4,7 @@ import {
   shortUrlFor, getShortCode, getOriginal, getClicks, getExpiresAt, getLinkId,
 } from "../api";
 
-export default function LinkCard({ link, onDelete }) {
+export default function LinkCard({ link, onDelete, clickCount, onOpen }) {
   const [showQr, setShowQr] = useState(true);
   const [copied, setCopied] = useState(false);
   const qrRef = useRef(null);
@@ -12,6 +12,7 @@ export default function LinkCard({ link, onDelete }) {
   const code = getShortCode(link);
   const target = shortUrlFor(code);
   const expires = getExpiresAt(link);
+  const clicks = clickCount ?? getClicks(link);
 
   const copy = async () => {
     await navigator.clipboard.writeText(target);
@@ -31,11 +32,19 @@ export default function LinkCard({ link, onDelete }) {
   return (
     <div className="card link-card">
       <div className="link-card-main">
-        <a className="result-link" href={target} target="_blank" rel="noreferrer">{target}</a>
+        <a
+          className="result-link"
+          href={target}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => onOpen?.(code)}
+        >
+          {target}
+        </a>
         <p className="muted truncate" title={getOriginal(link)}>{getOriginal(link)}</p>
         <p>
           <span className="click-badge">
-            {getClicks(link)} {getClicks(link) === 1 ? "click" : "clicks"}
+            {clicks} {clicks === 1 ? "click" : "clicks"}
           </span>
           {expires && (
             <span className="hint" style={{ marginLeft: 10 }}>
@@ -47,7 +56,13 @@ export default function LinkCard({ link, onDelete }) {
           <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>
             {copied ? "Copied!" : "Copy"}
           </button>
-          <a className="btn btn-ghost btn-sm" href={target} target="_blank" rel="noreferrer">
+          <a
+            className="btn btn-ghost btn-sm"
+            href={target}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => onOpen?.(code)}
+          >
             Open
           </a>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowQr((v) => !v)}>

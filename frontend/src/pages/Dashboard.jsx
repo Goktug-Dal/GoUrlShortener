@@ -12,7 +12,20 @@ export default function Dashboard() {
       .catch((e) => setError(e.message));
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const interval = setInterval(load, 5000);
+    const onFocus = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [load]);
 
   const remove = async (id) => {
     if (!window.confirm("Delete this link? This can't be undone.")) return;
@@ -38,7 +51,12 @@ export default function Dashboard() {
       ) : (
         <div className="link-list">
           {links.map((l, i) => (
-            <LinkCard key={getLinkId(l) ?? i} link={l} onDelete={remove} />
+            <LinkCard
+              key={getLinkId(l) ?? i}
+              link={l}
+              onDelete={remove}
+              onOpen={() => setTimeout(load, 800)}
+            />
           ))}
         </div>
       )}

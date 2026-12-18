@@ -31,7 +31,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
-        <footer className="footer">SnapLink · short links with QR codes</footer>
+        <footer className="footer">ShortLink | Short links with QR codes</footer>
       </div>
     </AuthProvider>
   );
