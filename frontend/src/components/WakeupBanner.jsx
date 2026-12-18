@@ -64,7 +64,7 @@ export default function WakeupBanner({ initialSeconds = 60 }) {
     const poll = async () => {
       while (!cancelled) {
         controller = new AbortController();
-        const reqTimeout = setTimeout(() => controller.abort(), 8000);
+        const reqTimeout = setTimeout(() => controller.abort(), 15000);
         try {
           const res = await fetch(shortUrlFor("health"), {
             signal: controller.signal,
@@ -82,9 +82,9 @@ export default function WakeupBanner({ initialSeconds = 60 }) {
 
         if (cancelled) return;
         setIsWaking(true);
-        await new Promise((r) => setTimeout(r, 3000));
+        await new Promise((r) => setTimeout(r, 2000));
       }
-    };
+};
 
     poll();
 
