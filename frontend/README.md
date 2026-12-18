@@ -1,16 +1,44 @@
-# React + Vite
+# ShortLink Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite app styled with plain CSS in `src/index.css`.
 
-Currently, two official plugins are available:
+## Pages
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `/` shorten form and session list that clears on refresh
+- `/links` saved links dashboard for logged-in users
+- `/login` and `/register` authentication pages that redirect back to `/`
+- `/about` project details and limits
+- `/contact` contact info and links
 
-## React Compiler
+## What It Does
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Generates QR codes with `qrcode.react` with PNG downloads
+- Polls click counts on `/` and `/links` while open and refreshes on tab focus
+- Shows a notice when creating a link removes the oldest one at the 15-link cap
+- Checks `/health` with a wakeup banner until Render responds
 
-## Expanding the ESLint configuration
+## Environment Variables
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `VITE_API_URL` backend base URL with no trailing slash. Vite bakes this value into the bundle at build time.
+
+## Running Locally
+
+From `frontend/`:
+
+```bash
+npm install
+npm run dev
+```
+
+Build for production:
+
+```bash
+npm run build
+```
+
+## Vercel Setup
+
+- Root directory: `frontend`
+- Framework preset: Vite
+- Add `VITE_API_URL` as a Config variable for Production and redeploy after any change
+- `vercel.json` rewrites routes to `/index.html` so direct refreshes on `/links`, `/about`, and `/contact` work
