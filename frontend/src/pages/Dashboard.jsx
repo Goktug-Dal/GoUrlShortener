@@ -39,7 +39,20 @@ export default function Dashboard() {
 
   return (
     <>
-      <h1 className="page-title">My links</h1>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: 12,
+          margin: "16px 0 18px",
+        }}
+      >
+        <h1 className="page-title" style={{ margin: 0 }}>My links</h1>
+        {links !== null && (
+          <span className="hint">{links.length}/15 links created</span>
+        )}
+      </div>
       {error && <p className="form-error">{error}</p>}
       {links === null ? (
         <p className="muted">Loading…</p>
